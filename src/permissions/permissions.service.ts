@@ -1,6 +1,8 @@
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CreatePermissionDto } from './dto/create-permission.dto.js';
+import { UpdatePermissionDto } from './dto/update-permission.dto.js';
 
 @Injectable()
 export class PermissionsService {
@@ -41,4 +43,72 @@ export class PermissionsService {
       },
     });
   }
+
+
+async create(dto: CreatePermissionDto) {
+  const existingPermission = await this.prisma.permissions.findUnique({
+    where: {
+      name: dto.name,
+    },
+  });
+
+  if (existingPermission) {
+    throw new ConflictException('Permission already exists');
+  }
+
+  return this.prisma.permissions.create({
+    data: {
+      name: dto.name,
+      description: dto.description,
+    },
+  });
+}
+
+
+// UPDATE PERMISSION
+async update(id: string, dto: UpdatePermissionDto) {
+  const permission = await this.findOne(id);
+
+  if (dto.name && dto.name !== permission.name) {
+    const existingPermission = await this.prisma.permissions.findUnique({
+      where: { name: dto.name },
+    });
+
+    if (existingPermission) {
+      throw new ConflictException('Permission name already exists');
+    }
+  }
+
+  return this.prisma.permissions.update({
+    where: { id },
+    data: {
+      name: dto.name,
+      description: dto.description,
+    },
+  });
+}
+
+
+// DELETE PERMISSION
+async remove(id: string) {
+  await this.findOne(id);
+
+  // The database would cascade the delete and silently strip the permission
+  // from roles, so require it to be unassigned first
+  const roleAssignments = await this.prisma.role_permissions.count({
+    where: { permission_id: id },
+  });
+
+  if (roleAssignments > 0) {
+    throw new ConflictException(
+      'Cannot delete a permission that is assigned to roles',
+    );
+  }
+
+  return this.prisma.permissions.delete({
+    where: { id },
+  });
+}
+
+
 }

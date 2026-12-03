@@ -1,8 +1,12 @@
 
 import {
+  Body,
   Controller,
+  Delete,
   Get,
   Param,
+  Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common';
 
@@ -10,6 +14,8 @@ import { PermissionsService } from './permissions.service.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { Permissions } from '../common/decorators/permissions.decorator.js';
+import { CreatePermissionDto } from './dto/create-permission.dto.js';
+import { UpdatePermissionDto } from './dto/update-permission.dto.js';
 
 @Controller('permissions')
 export class PermissionsController {
@@ -40,4 +46,32 @@ export class PermissionsController {
   findPermissionWithRoles(@Param('id') id: string) {
     return this.permissionsService.findPermissionWithRoles(id);
   }
+
+
+@Post()
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('permissions.create')
+create(@Body() dto: CreatePermissionDto) {
+  return this.permissionsService.create(dto);
+}
+
+
+@Patch(':id')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('permissions.update')
+update(
+  @Param('id') id: string,
+  @Body() dto: UpdatePermissionDto,
+) {
+  return this.permissionsService.update(id, dto);
+}
+
+
+@Delete(':id')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('permissions.delete')
+remove(@Param('id') id: string) {
+  return this.permissionsService.remove(id);
+}
+
 }

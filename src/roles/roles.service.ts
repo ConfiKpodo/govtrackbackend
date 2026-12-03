@@ -172,4 +172,34 @@ async remove(id: string) {
   });
 }
 
+
+// REMOVE PERMISSION FROM ROLE
+async removePermission(roleId: string, permissionId: string) {
+  // Check whether the role-permission assignment exists
+  const assignment = await this.prisma.role_permissions.findUnique({
+    where: {
+      role_id_permission_id: {
+        role_id: roleId,
+        permission_id: permissionId,
+      },
+    },
+  });
+
+  if (!assignment) {
+    throw new NotFoundException(
+      'Permission assignment not found for this role',
+    );
+  }
+
+  // Remove the assignment
+  return this.prisma.role_permissions.delete({
+    where: {
+      role_id_permission_id: {
+        role_id: roleId,
+        permission_id: permissionId,
+      },
+    },
+  });
+}
+
 }

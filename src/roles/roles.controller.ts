@@ -83,4 +83,15 @@ remove(@Param('id') id: string) {
   return this.rolesService.remove(id);
 }
 
+
+@Delete(':roleId/permissions/:permissionId')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('roles.remove_permissions')
+removePermission(
+  @Param('roleId') roleId: string,
+  @Param('permissionId') permissionId: string,
+) {
+  return this.rolesService.removePermission(roleId, permissionId);
+}
+
 }
