@@ -1,5 +1,7 @@
 import { Controller, Post, Body, Patch } from '@nestjs/common';
 
+import { Throttle } from '@nestjs/throttler';
+import { AUTH_RATE_LIMIT } from '../common/rate-limits.js';
 import { AuthService } from './auth.service.js';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
@@ -14,17 +16,20 @@ export class AuthController {
 
   // REGISTER
   @Post('register')
+  @Throttle(AUTH_RATE_LIMIT)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
   // LOGIN
   @Post('login')
+  @Throttle(AUTH_RATE_LIMIT)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto.email, dto.password);
   }
 
   @Patch('change-password')
+  @Throttle(AUTH_RATE_LIMIT)
   @UseGuards(JwtAuthGuard)
   changePassword(
     @CurrentUser('id') userId: string,
