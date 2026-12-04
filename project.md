@@ -111,7 +111,7 @@ A mobile-first interface for field officers, inspectors, and monitoring teams.
 
 | Database | PostgreSQL |
 | ORM/migrations | Prisma |
-| Backend | Node.js, Express, TypeScript |
+| Backend | Node.js, NestJS, TypeScript |
 | Frontend | React or Angular — confirm the owner's choice before scaffolding |
 | API | REST |
 | File storage | S3-compatible object storage or equivalent |
@@ -391,7 +391,7 @@ Keep these values separate:
 
 ## 8. Suggested Backend Organization
 
-A possible Nestjs/ Express/TypeScript structure:
+A possible NestJS/TypeScript structure:
 
 ```text
 src/
@@ -477,7 +477,7 @@ For each endpoint, define request/response schemas, authentication, authorizatio
 ## 10. Recommended Implementation Sequence
 
 1. **Inspect and validate the database:** Compare actual schema to the 28-table plan; reconcile discrepancies safely.
-2. **Backend foundation and authentication:** Set up Express, TypeScript, PostgreSQL, Prisma, password hashing, token lifecycle, users, roles, and permissions.
+2. **Backend foundation and authentication:** Set up NestJS, TypeScript, PostgreSQL, Prisma, password hashing, token lifecycle, users, roles, and permissions.
 3. **Reference data:** Implement ministries, agencies, regions, districts, roles, permissions, contractors, and funding sources.
 4. **Core project management:** Implement projects, assignments, contracts, origin/status rules, and project-level authorization.
 5. **Progress monitoring:** Implement milestones, verified updates, reports, review workflows, and weighted progress.
