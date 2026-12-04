@@ -1,21 +1,22 @@
-
 import {
   Injectable,
   ConflictException,
   UnauthorizedException,
-   BadRequestException,
+  BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { AuditService } from '../audit/audit.service.js';
 
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
+    private audit: AuditService,
   ) {}
 
   // REGISTER USER
@@ -38,22 +39,26 @@ export class AuthService {
 
     const password_hash = await bcrypt.hash(data.password, 12);
 
-    const user = await this.prisma.users.create({
-      data: {
-        first_name: data.first_name,
-        last_name: data.last_name,
-        email: data.email,
-        password_hash,
-        phone: data.phone,
-      },
-      select: {
-        id: true,
-        first_name: true,
-        last_name: true,
-        email: true,
-        phone: true,
-      },
-    });
+    const user = await this.audit.track(
+      { action: 'REGISTER', entity: 'users' },
+      (tx) =>
+        tx.users.create({
+          data: {
+            first_name: data.first_name,
+            last_name: data.last_name,
+            email: data.email,
+            password_hash,
+            phone: data.phone,
+          },
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            email: true,
+            phone: true,
+          },
+        }),
+    );
 
     return user;
   }
@@ -68,12 +73,9 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const passwordMatch = await bcrypt.compare(
-      password,
-      user.password_hash,
-    );
+    const passwordMatch = await bcrypt.compare(password, user.password_hash);
 
-    if (!passwordMatch) {
+    if (!passwordMatch || !user.is_active) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -95,47 +97,49 @@ export class AuthService {
     };
   }
 
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.prisma.users.findUnique({
+      where: { id: userId },
+    });
 
-async changePassword(
-  userId: string,
-  currentPassword: string,
-  newPassword: string,
-) {
-  const user = await this.prisma.users.findUnique({
-    where: { id: userId },
-  });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
 
-  if (!user) {
-    throw new NotFoundException('User not found');
-  }
-
-  const passwordMatches = await bcrypt.compare(
-    currentPassword,
-    user.password_hash,
-  );
-
-  if (!passwordMatches) {
-    throw new UnauthorizedException('Current password is incorrect');
-  }
-
-  if (currentPassword === newPassword) {
-    throw new BadRequestException(
-      'New password must be different from current password',
+    const passwordMatches = await bcrypt.compare(
+      currentPassword,
+      user.password_hash,
     );
+
+    if (!passwordMatches) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    if (currentPassword === newPassword) {
+      throw new BadRequestException(
+        'New password must be different from current password',
+      );
+    }
+
+    const newPasswordHash = await bcrypt.hash(newPassword, 12);
+
+    await this.audit.track(
+      { action: 'CHANGE_PASSWORD', entity: 'users', id: userId, after: null },
+      (tx) =>
+        tx.users.update({
+          where: { id: userId },
+          data: {
+            password_hash: newPasswordHash,
+          },
+        }),
+    );
+
+    return {
+      message: 'Password changed successfully',
+    };
   }
-
-  const newPasswordHash = await bcrypt.hash(newPassword, 12);
-
-  await this.prisma.users.update({
-    where: { id: userId },
-    data: {
-      password_hash: newPasswordHash,
-    },
-  });
-
-  return {
-    message: 'Password changed successfully',
-  };
-}
-
 }

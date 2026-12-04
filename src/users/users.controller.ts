@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Get,
@@ -17,6 +16,7 @@ import { UpdateUserDto } from './dto/update-user.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import { Permissions } from '../common/decorators/permissions.decorator.js';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 
 @Controller('users')
 export class UsersController {
@@ -39,15 +39,19 @@ export class UsersController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.update')
-  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser('id') actorId: string,
+  ) {
+    return this.usersService.update(id, dto, actorId);
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.delete')
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(id);
+  remove(@Param('id') id: string, @CurrentUser('id') actorId: string) {
+    return this.usersService.remove(id, actorId);
   }
 
   @Post()
@@ -60,13 +64,9 @@ export class UsersController {
   @Post(':userId/roles/:roleId')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.assign_roles')
-  assignRole(
-    @Param('userId') userId: string,
-    @Param('roleId') roleId: string,
-  ) {
+  assignRole(@Param('userId') userId: string, @Param('roleId') roleId: string) {
     return this.usersService.assignRole(userId, roleId);
   }
-
 
   // GET USER ROLES
   @Get(':userId/roles')
@@ -76,16 +76,11 @@ export class UsersController {
     return this.usersService.getUserRoles(userId);
   }
 
-
   // REMOVE ROLE FROM USER
   @Delete(':userId/roles/:roleId')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.remove_roles')
-  removeRole(
-    @Param('userId') userId: string,
-    @Param('roleId') roleId: string,
-  ) {
+  removeRole(@Param('userId') userId: string, @Param('roleId') roleId: string) {
     return this.usersService.removeRole(userId, roleId);
   }
-
 }
