@@ -28,6 +28,9 @@ import { ProgressReportsModule } from './progress-reports/progress-reports.modul
 import { BudgetsModule } from './budgets/budgets.module.js';
 import { FundReleasesModule } from './fund-releases/fund-releases.module.js';
 import { ExpendituresModule } from './expenditures/expenditures.module.js';
+import { InspectionsModule } from './inspections/inspections.module.js';
+import { ProjectIssuesModule } from './project-issues/project-issues.module.js';
+import { ProjectMediaModule } from './project-media/project-media.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -87,6 +90,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     FundReleasesModule,
 
     ExpendituresModule,
+
+    InspectionsModule,
+
+    ProjectIssuesModule,
+
+    ProjectMediaModule,
   ],
 
   controllers: [AppController],
