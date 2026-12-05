@@ -49,6 +49,21 @@ describe('AuditService', () => {
     });
   });
 
+  it('stores a note with the new values', async () => {
+    await service.track(
+      { ...entry, note: { reason: 'revised' } },
+      async () => ({
+        id: 'm1',
+      }),
+    );
+
+    expect(tx.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        new_values: { id: 'm1', reason: 'revised' },
+      }),
+    });
+  });
+
   it('records nothing when the write fails', async () => {
     await expect(
       service.track(entry, () => Promise.reject(new Error('failed'))),

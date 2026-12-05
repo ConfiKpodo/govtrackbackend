@@ -12,6 +12,8 @@ export interface AuditEntry {
   before?: object;
   // Defaults to the written record; null records no new values
   after?: object | null;
+  // Extra details with no column of their own, stored with the new values
+  note?: Record<string, string>;
 }
 
 @Injectable()
@@ -38,7 +40,10 @@ export class AuditService {
           entity_type: entry.entity,
           entity_id: id,
           old_values: entry.before ? snapshot(entry.before) : undefined,
-          new_values: after ? snapshot(after) : undefined,
+          new_values:
+            after || entry.note
+              ? { ...(after ? snapshot(after) : {}), ...entry.note }
+              : undefined,
           ip_address: context?.ipAddress,
           user_agent: context?.userAgent,
         },

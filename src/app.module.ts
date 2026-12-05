@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { createObserveModule } from '@nestjs/observe';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { DEFAULT_RATE_LIMIT } from './common/rate-limits.js';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -19,15 +22,23 @@ import { ProjectsModule } from './projects/projects.module.js';
 import { ProjectAssignmentsModule } from './project-assignments/project-assignments.module.js';
 import { ContractsModule } from './contracts/contracts.module.js';
 import { AuditModule } from './audit/audit.module.js';
+import { MilestonesModule } from './milestones/milestones.module.js';
+import { MilestoneUpdatesModule } from './milestone-updates/milestone-updates.module.js';
+import { ProgressReportsModule } from './progress-reports/progress-reports.module.js';
+import { BudgetsModule } from './budgets/budgets.module.js';
+import { FundReleasesModule } from './fund-releases/fund-releases.module.js';
+import { ExpendituresModule } from './expenditures/expenditures.module.js';
 
-export const { ObserveModule, ObserveInstrument } =
-  createObserveModule();
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+
+    // Counts are held in memory, so each running instance limits separately
+    ThrottlerModule.forRoot([DEFAULT_RATE_LIMIT]),
 
     PrismaModule,
 
@@ -64,9 +75,21 @@ export const { ObserveModule, ObserveInstrument } =
     ContractsModule,
 
     AuditModule,
+
+    MilestonesModule,
+
+    MilestoneUpdatesModule,
+
+    ProgressReportsModule,
+
+    BudgetsModule,
+
+    FundReleasesModule,
+
+    ExpendituresModule,
   ],
 
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
