@@ -25,6 +25,9 @@ import { AuditModule } from './audit/audit.module.js';
 import { MilestonesModule } from './milestones/milestones.module.js';
 import { MilestoneUpdatesModule } from './milestone-updates/milestone-updates.module.js';
 import { ProgressReportsModule } from './progress-reports/progress-reports.module.js';
+import { BudgetsModule } from './budgets/budgets.module.js';
+import { FundReleasesModule } from './fund-releases/fund-releases.module.js';
+import { ExpendituresModule } from './expenditures/expenditures.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -78,6 +81,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MilestoneUpdatesModule,
 
     ProgressReportsModule,
+
+    BudgetsModule,
+
+    FundReleasesModule,
+
+    ExpendituresModule,
   ],
 
   controllers: [AppController],
