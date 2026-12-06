@@ -47,7 +47,11 @@ export class MilestonesService {
   // OFFICIAL PROGRESS: only verified updates count, weighted by milestone
   async progress(userId: string, projectId: string) {
     await this.access.ensureAccess(userId, projectId);
+    return this.officialProgress(projectId);
+  }
 
+  // The calculation alone: callers must already have decided who may see it
+  async officialProgress(projectId: string) {
     const milestones = await this.prisma.milestones.findMany({
       where: { project_id: projectId, status: { not: 'CANCELLED' } },
       orderBy: [{ due_date: 'asc' }, { created_at: 'asc' }],

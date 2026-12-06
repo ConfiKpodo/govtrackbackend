@@ -16,6 +16,14 @@ import {
 import { CreateBudgetDto } from './dto/create-budget.dto.js';
 import { ReviseBudgetDto } from './dto/revise-budget.dto.js';
 
+type Figure =
+  | 'approved_budget'
+  | 'released_funds'
+  | 'pending_expenditure'
+  | 'approved_expenditure'
+  | 'paid_expenditure'
+  | 'available_funds';
+
 @Injectable()
 export class BudgetsService {
   constructor(
@@ -49,8 +57,12 @@ export class BudgetsService {
   // added together
   async summary(userId: string, projectId: string) {
     await this.access.ensureAccess(userId, projectId);
+    return this.figures(projectId);
+  }
 
-    const totals = new Map<string, Record<string, Prisma.Decimal>>();
+  // The calculation alone: callers must already have decided who may see it
+  async figures(projectId: string) {
+    const totals = new Map<string, Record<Figure, Prisma.Decimal>>();
     const budgets = [];
 
     for (const budget of await this.budgetsOf(projectId)) {
@@ -64,8 +76,12 @@ export class BudgetsService {
         available_funds: sums.released.minus(sums.paid),
       };
 
-      const running = totals.get(budget.currency) ?? {};
-      for (const [key, value] of Object.entries(figures)) {
+      const running =
+        totals.get(budget.currency) ?? ({} as Record<Figure, Prisma.Decimal>);
+      for (const [key, value] of Object.entries(figures) as [
+        Figure,
+        Prisma.Decimal,
+      ][]) {
         running[key] = value.plus(running[key] ?? 0);
       }
       totals.set(budget.currency, running);
@@ -166,8 +182,11 @@ export class BudgetsService {
   }
 }
 
-function format(figures: Record<string, Prisma.Decimal>) {
+function format<K extends string>(figures: Record<K, Prisma.Decimal>) {
   return Object.fromEntries(
-    Object.entries(figures).map(([key, value]) => [key, value.toFixed(2)]),
-  );
+    Object.entries<Prisma.Decimal>(figures).map(([key, value]) => [
+      key,
+      value.toFixed(2),
+    ]),
+  ) as Record<K, string>;
 }

@@ -234,6 +234,25 @@ describe('project media uploads', () => {
     await edit().expect(200);
   });
 
+  it.each(['patch', 'delete'] as const)(
+    'will not %s a file chosen for publication',
+    async (method) => {
+      prisma.project_media.findFirst.mockResolvedValue({
+        id: MEDIA,
+        uploaded_by: 'uploader',
+        visibility: 'PUBLIC',
+      });
+
+      await request(app.getHttpServer())
+        [method](`/projects/${PROJECT}/media/${MEDIA}`)
+        .send({ caption: 'Changed' })
+        .expect(409);
+
+      expect(prisma.project_media.update).not.toHaveBeenCalled();
+      expect(prisma.project_media.delete).not.toHaveBeenCalled();
+    },
+  );
+
   it('requires a file', async () => {
     await upload().field('caption', 'nothing attached').expect(400);
   });

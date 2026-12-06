@@ -64,6 +64,11 @@ export const PERMISSIONS: string[] = [
   'project_media.upload',
   'project_media.update',
   'project_media.delete',
+  'publications.read',
+  'publications.create',
+  'publications.update',
+  'publications.review',
+  'publications.publish',
 ];
 
 // Ghana's 16 regions with their ISO 3166-2:GH codes (without the GH- prefix)
