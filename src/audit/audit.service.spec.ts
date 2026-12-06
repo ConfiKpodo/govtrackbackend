@@ -25,7 +25,8 @@ describe('AuditService', () => {
   const prisma = {
     $transaction: (run: (client: typeof tx) => unknown) => run(tx),
   };
-  const service = new AuditService(prisma as never);
+  const events = { emit: vi.fn() };
+  const service = new AuditService(prisma as never, events as never);
   const entry = { action: 'UPDATE', entity: 'ministries' };
 
   beforeEach(() => vi.resetAllMocks());

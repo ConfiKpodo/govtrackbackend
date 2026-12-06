@@ -48,6 +48,56 @@ export class ProjectAccessService {
     return project;
   }
 
+  // The reverse question: which active users holding a permission can reach a
+  // project, by the same rules as scope()
+  async usersWithAccess(projectId: string, permission: string) {
+    const project = await this.prisma.projects.findUnique({
+      where: { id: projectId },
+      select: { created_by: true, ministry_id: true },
+    });
+
+    if (!project) {
+      return [];
+    }
+
+    const holding = (name: string): Prisma.usersWhereInput => ({
+      user_roles: {
+        some: {
+          roles: { role_permissions: { some: { permissions: { name } } } },
+        },
+      },
+    });
+
+    const users = await this.prisma.users.findMany({
+      where: {
+        is_active: true,
+        AND: [
+          holding(permission),
+          {
+            OR: [
+              { id: project.created_by },
+              {
+                project_assignments_project_assignments_user_idTousers: {
+                  some: { project_id: projectId, is_active: true },
+                },
+              },
+              holding(ACCESS_ALL_PROJECTS),
+              {
+                AND: [
+                  { ministry_id: project.ministry_id },
+                  holding(ACCESS_MINISTRY_PROJECTS),
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      select: { id: true },
+    });
+
+    return users.map((user) => user.id);
+  }
+
   // Without access to all projects, users can only register or move projects
   // within their own ministry
   async canUseMinistry(userId: string, ministryId: string) {

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { createObserveModule } from '@nestjs/observe';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -33,6 +34,8 @@ import { ProjectIssuesModule } from './project-issues/project-issues.module.js';
 import { ProjectMediaModule } from './project-media/project-media.module.js';
 import { PublicationsModule } from './publications/publications.module.js';
 import { PublicPortalModule } from './public-portal/public-portal.module.js';
+import { CitizenFeedbackModule } from './citizen-feedback/citizen-feedback.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -46,6 +49,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ThrottlerModule.forRoot([DEFAULT_RATE_LIMIT]),
 
     PrismaModule,
+
+    EventEmitterModule.forRoot(),
 
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
@@ -102,6 +107,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PublicationsModule,
 
     PublicPortalModule,
+
+    CitizenFeedbackModule,
+
+    NotificationsModule,
   ],
 
   controllers: [AppController],
