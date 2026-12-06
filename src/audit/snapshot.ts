@@ -1,7 +1,15 @@
 import type { Prisma } from '../generated/prisma/client.js';
 
 // Secrets, and personal data the audit trail does not need
-const EXCLUDED = ['password', 'password_hash', 'token', 'secret', 'phone'];
+const EXCLUDED = [
+  'password',
+  'password_hash',
+  'token',
+  'secret',
+  'phone',
+  'citizen_name',
+  'citizen_email',
+];
 
 // Keeps a record's own columns: dates and decimals become strings, and
 // included relations are dropped

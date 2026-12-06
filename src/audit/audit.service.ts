@@ -1,4 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  RECORD_CHANGED,
+  type RecordChanged,
+} from '../common/events/record-changed.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { auditContext } from './audit-context.js';
@@ -18,7 +23,10 @@ export interface AuditEntry {
 
 @Injectable()
 export class AuditService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private events: EventEmitter2,
+  ) {}
 
   // Runs a write and records it in one transaction, so that neither can
   // succeed without the other
@@ -28,7 +36,7 @@ export class AuditService {
   ): Promise<T> {
     const context = auditContext.getStore();
 
-    return this.prisma.$transaction(async (tx) => {
+    const written = await this.prisma.$transaction(async (tx) => {
       const result = await write(tx);
       const after = entry.after === undefined ? result : entry.after;
       const id = entry.id ?? (result as { id?: string }).id;
@@ -51,5 +59,16 @@ export class AuditService {
 
       return result;
     });
+
+    // Announced only now, so that nothing reacts to a change that was undone
+    this.events.emit(RECORD_CHANGED, {
+      action: entry.action,
+      entity: entry.entity,
+      record: written,
+      before: entry.before,
+      actorId: context?.userId,
+    } as RecordChanged);
+
+    return written;
   }
 }
