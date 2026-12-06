@@ -9,7 +9,8 @@ import {
   PayloadTooLargeException,
 } from '@nestjs/common';
 import { StorageDisk, type StoredUpload } from '@nestjs/storage';
-import { AuditService } from '../audit/audit.service.js';
+import { type AuditEntry, AuditService } from '../audit/audit.service.js';
+import { isRecordNotFound } from '../common/utils/prisma-errors.js';
 import { toPastTimestamp } from '../common/utils/timestamp.js';
 import { userHasPermission } from '../common/utils/user-permissions.js';
 import type { Prisma, project_media } from '../generated/prisma/client.js';
@@ -92,17 +93,18 @@ export class ProjectMediaService {
       throw new BadRequestException('There is nothing to change');
     }
 
+    this.ensureNotPublic(media);
     await this.ensureEditable(userId, media);
 
     const capturedAt = toPastTimestamp(dto.captured_at, 'captured_at');
 
-    const updated = await this.audit.track(
+    const updated = await this.trackInternal(
       { action: 'UPDATE', entity: 'project_media', before: media },
       async (tx) => {
         await this.unreviewInspection(tx, media.inspection_id);
 
         return tx.project_media.update({
-          where: { id },
+          where: { id, visibility: media.visibility },
           data: {
             media_category: dto.media_category ?? undefined,
             caption: dto.caption,
@@ -120,8 +122,9 @@ export class ProjectMediaService {
   // DELETE MEDIA AND ITS FILE
   async remove(userId: string, projectId: string, id: string) {
     const media = await this.find(userId, projectId, id);
+    this.ensureNotPublic(media);
 
-    const deleted = await this.audit.track(
+    const deleted = await this.trackInternal(
       {
         action: 'DELETE',
         entity: 'project_media',
@@ -131,7 +134,9 @@ export class ProjectMediaService {
       async (tx) => {
         await this.unreviewInspection(tx, media.inspection_id);
 
-        return tx.project_media.delete({ where: { id } });
+        return tx.project_media.delete({
+          where: { id, visibility: media.visibility },
+        });
       },
     );
 
@@ -174,6 +179,33 @@ export class ProjectMediaService {
       throw new ForbiddenException(
         'Editing this file requires project_media.update',
       );
+    }
+  }
+
+  // A file chosen for publication is part of what was approved
+  private ensureNotPublic(media: project_media) {
+    if (media.visibility === 'PUBLIC') {
+      throw new ConflictException(
+        'Remove this file from the publication before changing it',
+      );
+    }
+  }
+
+  // Also refuses the change if the file was chosen for publication meanwhile
+  private async trackInternal<T extends object>(
+    entry: AuditEntry,
+    write: (tx: Prisma.TransactionClient) => PromiseLike<T>,
+  ) {
+    try {
+      return await this.audit.track(entry, write);
+    } catch (error) {
+      if (isRecordNotFound(error)) {
+        throw new ConflictException(
+          'The file was changed by someone else; reload and try again',
+        );
+      }
+
+      throw error;
     }
   }
 

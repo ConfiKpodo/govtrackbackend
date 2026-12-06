@@ -31,6 +31,8 @@ import { ExpendituresModule } from './expenditures/expenditures.module.js';
 import { InspectionsModule } from './inspections/inspections.module.js';
 import { ProjectIssuesModule } from './project-issues/project-issues.module.js';
 import { ProjectMediaModule } from './project-media/project-media.module.js';
+import { PublicationsModule } from './publications/publications.module.js';
+import { PublicPortalModule } from './public-portal/public-portal.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -96,6 +98,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ProjectIssuesModule,
 
     ProjectMediaModule,
+
+    PublicationsModule,
+
+    PublicPortalModule,
   ],
 
   controllers: [AppController],
