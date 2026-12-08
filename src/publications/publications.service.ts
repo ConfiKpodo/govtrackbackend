@@ -3,12 +3,15 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { isRecordNotFound } from '../common/utils/prisma-errors.js';
 import type { Prisma, publications } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PublicCopyService } from '../public-media/public-copy.service.js';
+import { canRemoveMetadata } from '../public-media/remove-metadata.js';
 import { ProjectAccessService } from '../projects/project-access.service.js';
 import { CreatePublicationDto } from './dto/create-publication.dto.js';
 import { ReviewPublicationDto } from './dto/review-publication.dto.js';
@@ -35,10 +38,13 @@ const REVIEW_ACTIONS: Record<string, string> = {
 
 @Injectable()
 export class PublicationsService {
+  private readonly logger = new Logger(PublicationsService.name);
+
   constructor(
     private prisma: PrismaService,
     private access: ProjectAccessService,
     private audit: AuditService,
+    private copies: PublicCopyService,
   ) {}
 
   // GET THE PROJECT'S PUBLICATION, ITS REVIEWS AND CHOSEN FILES
@@ -247,6 +253,9 @@ export class PublicationsService {
       where: { project_id: projectId, id: { in: mediaIds } },
       select: {
         id: true,
+        file_type: true,
+        mime_type: true,
+        storage_key: true,
         inspections: { select: { verification_status: true } },
       },
     });
@@ -265,6 +274,35 @@ export class PublicationsService {
       throw new ConflictException(
         'Files from an inspection can be published only once it is verified',
       );
+    }
+
+    await this.prepareCopies(media);
+  }
+
+  // Photos and videos are cleaned now, so that a file that cannot be cleaned is
+  // refused here and not discovered by the public. Documents are shared as they
+  // are
+  private async prepareCopies(
+    media: { file_type: string; mime_type: string; storage_key: string }[],
+  ) {
+    const visual = media.filter((file) => file.file_type !== 'DOCUMENT');
+
+    if (visual.some((file) => !canRemoveMetadata(file.mime_type))) {
+      throw new ConflictException(
+        'HEIC photos and WebM videos cannot be published; upload a JPEG or MP4',
+      );
+    }
+
+    // One at a time, as videos are held in memory while being cleaned
+    for (const file of visual) {
+      try {
+        await this.copies.ensure(file.storage_key, file.mime_type);
+      } catch (error) {
+        this.logger.warn(`Could not clean ${file.storage_key}: ${error}`);
+        throw new ConflictException(
+          'A file could not be prepared for publication; it may be damaged',
+        );
+      }
     }
   }
 

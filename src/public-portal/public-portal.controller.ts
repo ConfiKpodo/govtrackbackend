@@ -7,9 +7,11 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { serveFile, StorageDisk } from '@nestjs/storage';
 import type { Request, Response } from 'express';
 
+import { PUBLIC_FILE_RATE_LIMIT } from '../common/rate-limits.js';
 import { PublicPortalService } from './public-portal.service.js';
 import { SearchProjectsDto } from './dto/search-projects.dto.js';
 
@@ -35,6 +37,7 @@ export class PublicPortalController {
 
   // A PUBLIC FILE
   @Get(':projectId/media/:mediaId/file')
+  @Throttle(PUBLIC_FILE_RATE_LIMIT)
   async file(
     @Param('projectId', ParseUUIDPipe) projectId: string,
     @Param('mediaId', ParseUUIDPipe) mediaId: string,

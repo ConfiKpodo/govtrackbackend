@@ -15,10 +15,12 @@ describe('PublicationsService', () => {
     audit_logs: { count: vi.fn() },
   };
   const access = { ensureAccess: vi.fn() };
+  const copies = { ensure: vi.fn() };
   const service = new PublicationsService(
     prisma as never,
     access as never,
     fakeAudit(prisma),
+    copies as never,
   );
   const publication = (publication_status: string, fields: object = {}) =>
     prisma.publications.findUnique.mockResolvedValue({
@@ -102,6 +104,32 @@ describe('PublicationsService', () => {
       BadRequestException,
     );
   });
+
+  it.each([
+    ['image/heic', 'IMAGE', false],
+    ['video/webm', 'VIDEO', false],
+    ['image/jpeg', 'IMAGE', true],
+    ['application/pdf', 'DOCUMENT', true],
+  ])(
+    'choosing a %s file (%s) succeeds: %s',
+    async (mime_type, file_type, ok) => {
+      publication('DRAFT');
+      prisma.project_media.findMany.mockResolvedValue([
+        { id: 'm1', mime_type, file_type, storage_key: 'k', inspections: null },
+      ]);
+      const choice = service.selectMedia('author', 'p1', ['m1']);
+
+      if (!ok) {
+        await expect(choice).rejects.toThrow(ConflictException);
+        return;
+      }
+
+      await choice;
+      expect(copies.ensure).toHaveBeenCalledTimes(
+        file_type === 'DOCUMENT' ? 0 : 1,
+      );
+    },
+  );
 
   it('will not publish files from an unverified inspection', async () => {
     publication('DRAFT');

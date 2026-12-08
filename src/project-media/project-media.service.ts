@@ -16,6 +16,7 @@ import { userHasPermission } from '../common/utils/user-permissions.js';
 import type { Prisma, project_media } from '../generated/prisma/client.js';
 import { UNREVIEWED } from '../inspections/unreviewed.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { publicCopyKey } from '../public-media/public-copy.service.js';
 import { ProjectAccessService } from '../projects/project-access.service.js';
 import { UpdateMediaDto } from './dto/update-media.dto.js';
 import { UploadMediaDto } from './dto/upload-media.dto.js';
@@ -143,7 +144,10 @@ export class ProjectMediaService {
     // The file goes only once the record is gone: a leftover file is harmless,
     // a record without its file is not
     try {
-      await this.disk.delete(media.storage_key);
+      await this.disk.delete([
+        media.storage_key,
+        publicCopyKey(media.storage_key),
+      ]);
     } catch (error) {
       this.logger.error(`Could not delete file ${media.storage_key}`, error);
     }
