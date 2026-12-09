@@ -13,6 +13,7 @@ Set these in the server's environment, not in a file committed to Git.
 | `UPLOADS_DIR` | Recommended | Folder for uploaded files, outside the code so a redeploy cannot remove it |
 | `TRUST_PROXY` | Behind a reverse proxy | For example `loopback`. Without it, rate limits and audit logs see the proxy's address |
 | `PORT` | No | Defaults to 3000 |
+| `SWAGGER_ENABLED` | No | `true` serves the API documentation at `/docs` in production. Off by default |
 | `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET` | No | NestJS Observe |
 
 To generate a secret:

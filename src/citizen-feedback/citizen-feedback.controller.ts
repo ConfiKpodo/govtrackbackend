@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 
 import { CitizenFeedbackService } from './citizen-feedback.service.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
@@ -30,6 +31,9 @@ export class CitizenFeedbackController {
   @Post('public/projects/:projectId/feedback')
   @Throttle(FEEDBACK_RATE_LIMIT)
   @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({
+    summary: 'Send feedback. A token is optional',
+  })
   submit(
     @Param('projectId', ParseUUIDPipe) projectId: string,
     @Body() dto: SubmitFeedbackDto,
@@ -41,6 +45,7 @@ export class CitizenFeedbackController {
   // MY FEEDBACK
   @Get('feedback/mine')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   findMine(@CurrentUser('id') userId: string) {
     return this.feedbackService.findMine(userId);
   }

@@ -14,6 +14,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { ApiBody, ApiConsumes, ApiProduces } from '@nestjs/swagger';
 import { serveFile, StorageDisk, type StoredUpload } from '@nestjs/storage';
 import type { Request, Response } from 'express';
 
@@ -26,6 +27,7 @@ import { ProjectAccessGuard } from '../projects/project-access.guard.js';
 import { ListMediaDto } from './dto/list-media.dto.js';
 import { UpdateMediaDto } from './dto/update-media.dto.js';
 import { UploadMediaDto } from './dto/upload-media.dto.js';
+import { UploadMediaFormDto } from './dto/upload-media-form.dto.js';
 import { MediaUploadInterceptor } from './media-upload.js';
 
 @Controller('projects/:projectId/media')
@@ -60,6 +62,7 @@ export class ProjectMediaController {
 
   // GET THE FILE ITSELF (supports Range requests, for video)
   @Get(':id/file')
+  @ApiProduces('application/octet-stream')
   @Permissions('project_media.read')
   async file(
     @CurrentUser('id') userId: string,
@@ -110,6 +113,8 @@ export class ProjectMediaController {
   @Permissions('project_media.upload')
   @UseGuards(ProjectAccessGuard)
   @UseInterceptors(MediaUploadInterceptor)
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: UploadMediaFormDto })
   create(
     @CurrentUser('id') userId: string,
     @Param('projectId', ParseUUIDPipe) projectId: string,

@@ -7,6 +7,7 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+import { ApiProduces } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { serveFile, StorageDisk } from '@nestjs/storage';
 import type { Request, Response } from 'express';
@@ -37,6 +38,7 @@ export class PublicPortalController {
 
   // A PUBLIC FILE
   @Get(':projectId/media/:mediaId/file')
+  @ApiProduces('application/octet-stream')
   @Throttle(PUBLIC_FILE_RATE_LIMIT)
   async file(
     @Param('projectId', ParseUUIDPipe) projectId: string,

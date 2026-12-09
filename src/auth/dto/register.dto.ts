@@ -1,4 +1,4 @@
-import { OmitType } from '@nestjs/mapped-types';
+import { OmitType } from '@nestjs/swagger';
 import { CreateUserDto } from '../../users/dto/create-user.dto.js';
 
 // Registration is public, so it cannot choose an organisation: that decides

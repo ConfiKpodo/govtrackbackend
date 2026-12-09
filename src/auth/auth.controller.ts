@@ -1,3 +1,4 @@
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { Controller, Post, Body, Patch } from '@nestjs/common';
 
 import { Throttle } from '@nestjs/throttler';
@@ -31,6 +32,7 @@ export class AuthController {
   @Patch('change-password')
   @Throttle(AUTH_RATE_LIMIT)
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   changePassword(
     @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,

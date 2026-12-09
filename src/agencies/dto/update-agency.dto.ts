@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/swagger';
 import { IsBoolean, ValidateIf } from 'class-validator';
 import { CreateAgencyDto } from './create-agency.dto.js';
 

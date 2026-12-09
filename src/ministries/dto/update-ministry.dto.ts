@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/swagger';
 import { IsBoolean, ValidateIf } from 'class-validator';
 import { CreateMinistryDto } from './create-ministry.dto.js';
 

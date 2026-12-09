@@ -1,4 +1,4 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { CreateExpenditureDto } from './create-expenditure.dto.js';
 
 export class UpdateExpenditureDto extends PartialType(

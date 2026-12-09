@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -43,12 +44,14 @@ export class SearchProjectsDto {
   @IsIn(PROJECT_STATUSES)
   status?: string;
 
+  @ApiPropertyOptional({ default: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(10000)
   page: number = 1;
 
+  @ApiPropertyOptional({ default: 20 })
   @Type(() => Number)
   @IsInt()
   @Min(1)

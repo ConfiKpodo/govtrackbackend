@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { corsOrigins } from './config/env.js';
+import { setupDocs } from './openapi/document.js';
 
 // Without a list, only a developer's own machine is allowed, and nothing at all
 // in production
@@ -48,4 +49,6 @@ export function configureApp(app: NestExpressApplication) {
 
   // Lets requests finish and closes the database on shutdown
   app.enableShutdownHooks();
+
+  setupDocs(app);
 }
