@@ -4,6 +4,8 @@ import { BudgetsService } from '../budgets/budgets.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { MilestonesService } from '../milestones/milestones.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PublicCopyService } from '../public-media/public-copy.service.js';
+import { canRemoveMetadata } from '../public-media/remove-metadata.js';
 import { SearchProjectsDto } from './dto/search-projects.dto.js';
 
 // Everything the public sees is named here. A column added to a table stays
@@ -64,6 +66,7 @@ export class PublicPortalService {
     private prisma: PrismaService,
     private milestones: MilestonesService,
     private budgets: BudgetsService,
+    private copies: PublicCopyService,
   ) {}
 
   // SEARCH PUBLISHED PROJECTS
@@ -164,7 +167,7 @@ export class PublicPortalService {
     };
   }
 
-  // The stored path of a public file
+  // The stored path of what the public may download
   async findFile(projectId: string, mediaId: string) {
     const media = await this.prisma.project_media.findFirst({
       where: {
@@ -173,16 +176,32 @@ export class PublicPortalService {
         projects: { publications: { publication_status: 'PUBLISHED' } },
         ...VISIBLE_MEDIA,
       },
-      select: { id: true, storage_key: true },
+      select: {
+        id: true,
+        storage_key: true,
+        file_type: true,
+        mime_type: true,
+      },
     });
 
     if (!media) {
       throw new NotFoundException('File not found');
     }
 
+    let key = media.storage_key;
+
+    // Photos and videos are only ever sent without their metadata
+    if (media.file_type !== 'DOCUMENT') {
+      if (!canRemoveMetadata(media.mime_type)) {
+        throw new NotFoundException('File not found');
+      }
+
+      key = await this.copies.ensure(media.storage_key, media.mime_type);
+    }
+
     // The uploader's file name is not public
     return {
-      key: media.storage_key,
+      key,
       fileName: `${media.id}${extname(media.storage_key)}`,
     };
   }

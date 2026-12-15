@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RATE_LIMIT } from '../common/rate-limits.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 
 describe('auth rate limiting', () => {
   const auth = { login: vi.fn() };
@@ -18,6 +19,7 @@ describe('auth rate limiting', () => {
       controllers: [AuthController],
       providers: [
         { provide: AuthService, useValue: auth },
+        { provide: PasswordResetService, useValue: {} },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
       ],
     }).compile();

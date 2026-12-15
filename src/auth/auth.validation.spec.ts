@@ -12,9 +12,11 @@ import {
 } from 'vitest';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 
 describe('public auth routes', () => {
   const auth = { register: vi.fn(), login: vi.fn() };
+  const reset = { requestReset: vi.fn(), resetPassword: vi.fn() };
   const user = {
     first_name: 'Ama',
     last_name: 'Mensah',
@@ -26,7 +28,10 @@ describe('public auth routes', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: auth }],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: PasswordResetService, useValue: reset },
+      ],
     }).compile();
 
     app = module.createNestApplication();
@@ -66,6 +71,37 @@ describe('public auth routes', () => {
   it('rejects a login without a password', async () => {
     await post('/auth/login', { email: user.email }).expect(400);
     expect(auth.login).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, { email: 'not-an-email' }])(
+    'rejects a forgotten password request with %o',
+    async (body) => {
+      await post('/auth/forgot-password', body).expect(400);
+      expect(reset.requestReset).not.toHaveBeenCalled();
+    },
+  );
+
+  it('passes a forgotten password request through', async () => {
+    await post('/auth/forgot-password', { email: user.email }).expect(200);
+    expect(reset.requestReset).toHaveBeenCalledWith(user.email);
+  });
+
+  it.each([
+    { new_password: 'long-enough' },
+    { token: 'abc' },
+    { token: 'abc', new_password: 'short' },
+    { token: 'abc', new_password: 'x'.repeat(73) },
+  ])('rejects a password reset with %o', async (body) => {
+    await post('/auth/reset-password', body).expect(400);
+    expect(reset.resetPassword).not.toHaveBeenCalled();
+  });
+
+  it('passes a valid password reset through', async () => {
+    await post('/auth/reset-password', {
+      token: 'abc',
+      new_password: 'long-enough',
+    }).expect(200);
+    expect(reset.resetPassword).toHaveBeenCalledWith('abc', 'long-enough');
   });
 
   it('passes a valid login through', async () => {

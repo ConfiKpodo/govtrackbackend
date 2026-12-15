@@ -8,10 +8,12 @@ describe('PublicPortalService', () => {
     publications: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
     project_media: { findMany: vi.fn(), findFirst: vi.fn() },
   };
+  const copies = { ensure: vi.fn() };
   const service = new PublicPortalService(
     prisma as never,
     {} as never,
     {} as never,
+    copies as never,
   );
   const parse = (query: object) =>
     new ValidationPipe({ transform: true, whitelist: true }).transform(query, {
@@ -49,6 +51,21 @@ describe('PublicPortalService', () => {
         projects: { publications: { publication_status: 'PUBLISHED' } },
       },
     );
+  });
+
+  it('sends the cleaned copy of a photo, never the upload', async () => {
+    prisma.project_media.findFirst.mockResolvedValue({
+      id: 'm1',
+      storage_key: 'images/p1/a.jpg',
+      file_type: 'IMAGE',
+      mime_type: 'image/jpeg',
+    });
+    copies.ensure.mockResolvedValue('public/images/p1/a.jpg');
+
+    await expect(service.findFile('p1', 'm1')).resolves.toEqual({
+      key: 'public/images/p1/a.jpg',
+      fileName: 'm1.jpg',
+    });
   });
 
   it.each([{ limit: '1000' }, { page: '0' }])('refuses %j', async (query) => {

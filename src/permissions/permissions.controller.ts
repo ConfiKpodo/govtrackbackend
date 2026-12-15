@@ -5,6 +5,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -35,7 +36,7 @@ export class PermissionsController {
   @Get(':id')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('permissions.read')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.permissionsService.findOne(id);
   }
 
@@ -43,7 +44,7 @@ export class PermissionsController {
   @Get(':id/roles')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('permissions.read_roles')
-  findPermissionWithRoles(@Param('id') id: string) {
+  findPermissionWithRoles(@Param('id', ParseUUIDPipe) id: string) {
     return this.permissionsService.findPermissionWithRoles(id);
   }
 
@@ -60,7 +61,7 @@ create(@Body() dto: CreatePermissionDto) {
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('permissions.update')
 update(
-  @Param('id') id: string,
+  @Param('id', ParseUUIDPipe) id: string,
   @Body() dto: UpdatePermissionDto,
 ) {
   return this.permissionsService.update(id, dto);
@@ -70,7 +71,7 @@ update(
 @Delete(':id')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('permissions.delete')
-remove(@Param('id') id: string) {
+remove(@Param('id', ParseUUIDPipe) id: string) {
   return this.permissionsService.remove(id);
 }
 

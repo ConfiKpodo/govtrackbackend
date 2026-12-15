@@ -1,5 +1,5 @@
 
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/swagger';
 import { CreatePermissionDto } from './create-permission.dto.js';
 
 // skipNullProperties: false makes `name: null` fail validation instead of

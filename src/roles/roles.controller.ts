@@ -5,6 +5,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -33,7 +34,7 @@ export class RolesController {
   @Get(':id')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('roles.read')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.rolesService.findOne(id);
   }
 
@@ -41,7 +42,7 @@ export class RolesController {
   @Get(':id/permissions')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('roles.read_permissions')
-  findRoleWithPermissions(@Param('id') id: string) {
+  findRoleWithPermissions(@Param('id', ParseUUIDPipe) id: string) {
     return this.rolesService.findRoleWithPermissions(id);
   }
 
@@ -50,8 +51,8 @@ export class RolesController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('roles.assign_permissions')
   assignPermission(
-    @Param('roleId') roleId: string,
-    @Param('permissionId') permissionId: string,
+    @Param('roleId', ParseUUIDPipe) roleId: string,
+    @Param('permissionId', ParseUUIDPipe) permissionId: string,
   ) {
     return this.rolesService.assignPermission(roleId, permissionId);
   }
@@ -69,7 +70,7 @@ create(@Body() dto: CreateRoleDto) {
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('roles.update')
 update(
-  @Param('id') id: string,
+  @Param('id', ParseUUIDPipe) id: string,
   @Body() dto: UpdateRoleDto,
 ) {
   return this.rolesService.update(id, dto);
@@ -79,7 +80,7 @@ update(
 @Delete(':id')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('roles.delete')
-remove(@Param('id') id: string) {
+remove(@Param('id', ParseUUIDPipe) id: string) {
   return this.rolesService.remove(id);
 }
 
@@ -88,8 +89,8 @@ remove(@Param('id') id: string) {
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('roles.remove_permissions')
 removePermission(
-  @Param('roleId') roleId: string,
-  @Param('permissionId') permissionId: string,
+  @Param('roleId', ParseUUIDPipe) roleId: string,
+  @Param('permissionId', ParseUUIDPipe) permissionId: string,
 ) {
   return this.rolesService.removePermission(roleId, permissionId);
 }

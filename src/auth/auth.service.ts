@@ -19,6 +19,13 @@ export class AuthService {
     private audit: AuditService,
   ) {}
 
+  private dummyHash?: Promise<string>;
+
+  private unknownUserHash() {
+    this.dummyHash ??= bcrypt.hash('no such user', 12);
+    return this.dummyHash;
+  }
+
   // REGISTER USER
   async register(data: {
     first_name: string;
@@ -69,13 +76,14 @@ export class AuthService {
       where: { email },
     });
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
+    // Compared even when there is no such user, so that response times do not
+    // reveal which addresses have accounts
+    const passwordMatch = await bcrypt.compare(
+      password,
+      user?.password_hash ?? (await this.unknownUserHash()),
+    );
 
-    const passwordMatch = await bcrypt.compare(password, user.password_hash);
-
-    if (!passwordMatch || !user.is_active) {
+    if (!user || !passwordMatch || !user.is_active) {
       throw new UnauthorizedException('Invalid email or password');
     }
 

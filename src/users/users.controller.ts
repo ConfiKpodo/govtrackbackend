@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  ParseUUIDPipe,
   UseGuards,
 } from '@nestjs/common';
 
@@ -32,7 +33,7 @@ export class UsersController {
   @Get(':id')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.read')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.findOne(id);
   }
 
@@ -40,7 +41,7 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.update')
   update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUserDto,
     @CurrentUser('id') actorId: string,
   ) {
@@ -50,7 +51,7 @@ export class UsersController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.delete')
-  remove(@Param('id') id: string, @CurrentUser('id') actorId: string) {
+  remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('id') actorId: string) {
     return this.usersService.remove(id, actorId);
   }
 
@@ -64,7 +65,7 @@ export class UsersController {
   @Post(':userId/roles/:roleId')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.assign_roles')
-  assignRole(@Param('userId') userId: string, @Param('roleId') roleId: string) {
+  assignRole(@Param('userId', ParseUUIDPipe) userId: string, @Param('roleId', ParseUUIDPipe) roleId: string) {
     return this.usersService.assignRole(userId, roleId);
   }
 
@@ -72,7 +73,7 @@ export class UsersController {
   @Get(':userId/roles')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.read_roles')
-  getUserRoles(@Param('userId') userId: string) {
+  getUserRoles(@Param('userId', ParseUUIDPipe) userId: string) {
     return this.usersService.getUserRoles(userId);
   }
 
@@ -80,7 +81,7 @@ export class UsersController {
   @Delete(':userId/roles/:roleId')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('users.remove_roles')
-  removeRole(@Param('userId') userId: string, @Param('roleId') roleId: string) {
+  removeRole(@Param('userId', ParseUUIDPipe) userId: string, @Param('roleId', ParseUUIDPipe) roleId: string) {
     return this.usersService.removeRole(userId, roleId);
   }
 }

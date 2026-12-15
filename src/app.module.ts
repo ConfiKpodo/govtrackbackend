@@ -36,6 +36,8 @@ import { PublicationsModule } from './publications/publications.module.js';
 import { PublicPortalModule } from './public-portal/public-portal.module.js';
 import { CitizenFeedbackModule } from './citizen-feedback/citizen-feedback.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { HealthModule } from './health/health.module.js';
+import { validateEnv } from './config/env.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -43,6 +45,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnv,
     }),
 
     // Counts are held in memory, so each running instance limits separately
@@ -111,6 +114,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CitizenFeedbackModule,
 
     NotificationsModule,
+
+    HealthModule,
   ],
 
   controllers: [AppController],

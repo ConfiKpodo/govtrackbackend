@@ -10,3 +10,8 @@ export const AUTH_RATE_LIMIT = { default: { ttl: minutes(1), limit: 5 } };
 export const FEEDBACK_RATE_LIMIT = {
   default: { ttl: minutes(10), limit: 5 },
 };
+
+// A single public page can load many photos
+export const PUBLIC_FILE_RATE_LIMIT = {
+  default: { ttl: minutes(1), limit: 300 },
+};
