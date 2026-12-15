@@ -15,6 +15,9 @@ Set these in the server's environment, not in a file committed to Git.
 | `PORT` | No | Defaults to 3000 |
 | `SWAGGER_ENABLED` | No | `true` serves the API documentation at `/docs` in production. Off by default |
 | `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET` | No | NestJS Observe |
+| `SMTP_URL` | For password reset emails | Mail server, such as `smtps://user:password@smtp.example.org:465`. Without it no email is sent (in development, emails are written to `.mail/` as `.eml` files) |
+| `MAIL_FROM` | With `SMTP_URL` | Sender, such as `GovTrack Ghana <no-reply@example.org>` |
+| `PASSWORD_RESET_URL` | With `SMTP_URL` | Frontend page that the reset link opens, such as `https://admin.example.org/reset-password`. The token is added as `#token=...` |
 
 To generate a secret:
 

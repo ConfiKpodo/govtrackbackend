@@ -869,6 +869,88 @@
         ]
       }
     },
+    "/auth/forgot-password": {
+      "post": {
+        "description": "Sends a link that works once and expires after 30 minutes. The link opens the frontend page set in PASSWORD_RESET_URL, with the token in the URL fragment (#token=...). The response is the same whether or not the address has an account.",
+        "operationId": "AuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request was accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "message": "If that email address has an account, a password reset link has been sent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid email address"
+          },
+          "429": {
+            "description": "More than 5 requests in a minute"
+          }
+        },
+        "summary": "Email a password reset link",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "description": "Takes the token from the reset link and the new password (8 to 72 characters). No sign-in is needed. Afterwards the user signs in with POST /auth/login.",
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The password was changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "message": "Password reset successfully"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The token is invalid, expired or already used, or the new password is not valid"
+          },
+          "429": {
+            "description": "More than 5 requests in a minute"
+          }
+        },
+        "summary": "Set a new password using a reset link",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/auth/change-password": {
       "patch": {
         "operationId": "AuthController_changePassword",
@@ -5785,6 +5867,37 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "ForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "new_password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "token",
+          "new_password"
         ]
       },
       "ChangePasswordDto": {
