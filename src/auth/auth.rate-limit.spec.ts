@@ -8,6 +8,7 @@ import { DEFAULT_RATE_LIMIT } from '../common/rate-limits.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('auth rate limiting', () => {
   const auth = { login: vi.fn() };
@@ -20,6 +21,7 @@ describe('auth rate limiting', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: PasswordResetService, useValue: {} },
+        { provide: PrismaService, useValue: {} },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
       ],
     }).compile();

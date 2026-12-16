@@ -12,6 +12,8 @@ import { AUTH_RATE_LIMIT } from '../common/rate-limits.js';
 import { AuthService } from './auth.service.js';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { PermissionsGuard } from '../common/guards/permissions.guard.js';
+import { Permissions } from '../common/decorators/permissions.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -30,6 +32,14 @@ export class AuthController {
   // REGISTER
   @Post('register')
   @Throttle(AUTH_RATE_LIMIT)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('users.create')
+  @ApiOperation({
+    summary: 'Register a new user',
+    description:
+      'Self-registration is not allowed. A signed-in user with the ' +
+      'users.create permission registers the account.',
+  })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }

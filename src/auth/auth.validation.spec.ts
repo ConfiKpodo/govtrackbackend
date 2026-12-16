@@ -1,4 +1,9 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  ExecutionContext,
+  INestApplication,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import {
@@ -13,8 +18,10 @@ import {
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
-describe('public auth routes', () => {
+describe('auth routes', () => {
   const auth = { register: vi.fn(), login: vi.fn() };
   const reset = { requestReset: vi.fn(), resetPassword: vi.fn() };
   const user = {
@@ -23,6 +30,16 @@ describe('public auth routes', () => {
     email: 'ama@example.com',
     password: 'long-enough',
   };
+  const findRoles = vi.fn();
+  const grant = (...names: string[]) =>
+    findRoles.mockResolvedValue([
+      {
+        roles: {
+          role_permissions: names.map((name) => ({ permissions: { name } })),
+        },
+      },
+    ]);
+  let signedIn: boolean;
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -31,8 +48,21 @@ describe('public auth routes', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: PasswordResetService, useValue: reset },
+        {
+          provide: PrismaService,
+          useValue: { user_roles: { findMany: findRoles } },
+        },
       ],
-    }).compile();
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          if (!signedIn) throw new UnauthorizedException();
+          context.switchToHttp().getRequest().user = { id: 'admin-id' };
+          return true;
+        },
+      })
+      .compile();
 
     app = module.createNestApplication();
     // Same options as main.ts
@@ -47,10 +77,26 @@ describe('public auth routes', () => {
   });
 
   afterAll(() => app.close());
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    signedIn = true;
+    grant('users.create');
+  });
 
   const post = (path: string, body: object) =>
     request(app.getHttpServer()).post(path).send(body);
+
+  it('refuses self-registration', async () => {
+    signedIn = false;
+    await post('/auth/register', user).expect(401);
+    expect(auth.register).not.toHaveBeenCalled();
+  });
+
+  it('refuses registration by a user without users.create', async () => {
+    grant('users.read');
+    await post('/auth/register', user).expect(403);
+    expect(auth.register).not.toHaveBeenCalled();
+  });
 
   it('accepts a valid registration', async () => {
     await post('/auth/register', user).expect(201);

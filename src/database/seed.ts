@@ -1,4 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
+import * as bcrypt from 'bcrypt';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { PERMISSIONS, REGIONS } from './seed-data.js';
 
@@ -58,15 +59,33 @@ async function seed() {
           return;
         }
 
-        const user = await tx.users.findUnique({
+        let user = await tx.users.findUnique({
           where: { email: adminEmail },
           select: { id: true },
         });
 
+        // Self-registration is closed, so the first administrator is made here.
+        // An existing user's password is never changed
         if (!user) {
-          throw new Error(
-            'No user has the ADMIN_EMAIL address. Register it first. Nothing was changed.',
-          );
+          const password = process.env.ADMIN_PASSWORD ?? '';
+
+          if (password.length < 8 || Buffer.byteLength(password) > 72) {
+            throw new Error(
+              'No user has the ADMIN_EMAIL address. Set ADMIN_PASSWORD (8 to 72 characters) to create that user. Nothing was changed.',
+            );
+          }
+
+          user = await tx.users.create({
+            data: {
+              first_name: 'System',
+              last_name: 'Administrator',
+              email: adminEmail,
+              password_hash: await bcrypt.hash(password, 12),
+            },
+            select: { id: true },
+          });
+
+          console.log('Created the ADMIN_EMAIL user');
         }
 
         await tx.user_roles.createMany({

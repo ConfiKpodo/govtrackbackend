@@ -823,6 +823,7 @@
     },
     "/auth/register": {
       "post": {
+        "description": "Self-registration is not allowed. A signed-in user with the users.create permission registers the account.",
         "operationId": "AuthController_register",
         "parameters": [],
         "requestBody": {
@@ -838,10 +839,22 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "403": {
+            "description": "Requires permission: users.create"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a new user",
         "tags": [
           "Auth"
+        ],
+        "x-permissions": [
+          "users.create"
         ]
       }
     },

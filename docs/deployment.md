@@ -31,7 +31,7 @@ node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'
 2. `pnpm dlx prisma@7.10.1 generate --schema prisma/schema.prisma`. The generated client is not in Git, and the installed Prisma 8 command-line tool cannot generate it.
 3. `pnpm test`
 4. `pnpm build`
-5. `pnpm seed` (safe to repeat; adds any new permissions). It needs a `.env` file; without one, run `pnpm build && node dist/database/seed.js`.
+5. `pnpm seed` (safe to repeat; adds any new permissions). It needs a `.env` file; without one, run `pnpm build && node dist/database/seed.js`. There is no self-registration: to create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for this run, then remove `ADMIN_PASSWORD`. Other users are added by someone with the `users.create` permission.
 6. `pnpm start:prod`, from the project folder.
 
 Serve the API over HTTPS only. Point the load balancer or uptime monitor at `GET /health`, which returns 503 when the database does not answer.
